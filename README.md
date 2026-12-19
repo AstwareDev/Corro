@@ -7,180 +7,108 @@
 
 **A self-hosted AI agent that does the task, then shows its evidence.**
 
-Give Corro a job in plain language. It plans the steps, uses tools, reads and writes files, checks the result against what actually happened, and reports back with sources. Claims it cannot back up are labelled as such instead of presented as fact.
+Give Corro a job in plain language: a shopping list, money to change, a company to check, a taxi ride. It looks everything up in real local sources, checks the numbers against each other, and answers with where each one came from. Claims it cannot back up are labelled as such instead of presented as fact.
 
-Corro is a personal project, built around everyday life in Armenia: it knows local supermarkets, bank exchange rates and Apple resellers.
+Corro is a personal project, built around everyday life in Armenia: it knows local supermarkets, bank exchange rates, taxi fares and the company register.
 
 It started during the TUMO Lab "How to make AI Agents", led by Raffi Hovagimian (Senior Software Engineer and AI Engineer at Meta). It turned out to be a genuinely useful agent, so I kept building and improving it after the lab ended.
 
-![A finished research task with a chart, sources and graded claims](docs/screenshots/task-chart.png)
+<p align="center"><img src="docs/screenshots/home.png" alt="Corro home screen with the mascot sitting on the prompt bar" width="900"></p>
 
-*A finished task: researched, charted, sourced, and every claim graded.*
-
----
-
-## What makes it different
-
-**It checks its own work.** Before Corro says "done", it looks for proof: the file really was written, the page really was read. If the proof is missing, the task is reported as partial.
-
-**Every claim has a grade.** Facts in an answer are marked `corroborated`, `partially supported`, `contradicted` or `unsourced`. In the interface, color means this grade and nothing else.
-
-**No accounts, no keys for you.** The server recognises your device and keeps your tasks on its side. There is nothing to sign up for and no API key to pass around.
-
-**It is local by default.** Ask about prices from Armenia and Corro checks Armenian shops first, then shows both the reference exchange rate and what each local bank actually quotes.
-
-**It runs for free.** The default model uses a free endpoint that needs no key, so you can start without paying for anything.
+▶ **Commercial (64 s):** [`docs/corro-commercial.mp4`](docs/corro-commercial.mp4)
 
 ---
 
-## Quickstart
+## Every answer, checked
 
-You need Node and pnpm.
+The name comes from **corroborate**: to confirm with more evidence. Corro never answers from memory. The model only plans and writes; every price, rate and fact comes from a tool that read a real source.
 
-### 1. Start the API
+<p align="center"><img src="docs/diagrams/question-flow.svg" alt="A question goes to the agent, which checks several sources and returns one verified answer" width="100%"></p>
 
-```bash
-cd API
-pnpm install
-pnpm tokenizers:prepare && pnpm tokenizers:calibrate   # one time, about 6 MB
-pnpm dev                                               # runs on :8787
-```
-
-Try it:
-
-```bash
-curl -N -X POST localhost:8787/say -d "compare iPhone 17 Pro prices across Yerevan shops and save the winner to picks.md"
-```
-
-Progress streams back as plain text, and the task id comes back in the `X-Corro-Session` header. To continue a task, pass that id:
-
-```bash
-curl -N -X POST "localhost:8787/say?session=ses_..." -d "now do the same for AirPods Max"
-```
-
-### 2. Start the website
-
-```bash
-cd website
-pnpm install
-pnpm dev                                               # runs on :3000
-```
-
-The website talks to the API at `http://localhost:8787` by default. Change it with `NEXT_PUBLIC_CORRO_API_URL` in `website/.env.local`.
-
-### Optional keys
-
-Corro works without any of these. Add them to `API/.env` (see `API/.env.example`) to unlock more:
-
-- a fast-mode model endpoint
-- Tavily keys for web search
-- ElevenLabs voices for read aloud
-- an xKiro key for Qwen
-
-Anything you leave unset simply shows as unreachable in `/models`.
-
----
-
-## Features
-
-### The agent
-
-- **Agentic loop.** Plans tool calls, runs them in parallel where it can, reads the results and continues until the task is done. A tool that keeps failing is switched off mid-run instead of blocking everything.
-- **Live progress.** Plain text while it works, or a JSON and SSE mode with `text`, `reasoning`, `tool-call`, `tool-result` and `usage` events.
-- **Saved tasks.** Each task is stored on the server with its messages, tool calls and running totals. Rename, pin, search, delete and continue any task later.
-- **Follow-up suggestions.** A small model drafts next-step chips under each finished task.
-- **Read aloud** on any message: the reply is first turned into clean speakable text (charts become short spoken summaries, currency codes become words) and then voiced through ElevenLabs. A **context meter** shows what fills the context window.
-
-### The toolbelt
-
-| Area | What Corro can do |
-|---|---|
-| Math | `calculator` for exact arithmetic, no model involved |
-| Money | `currency_convert` for about 200 currencies, plus live `ameriabank_rates` and `idbank_rates` |
-| Web | `web_search`, `web_extract`, `web_crawl`, `web_map` (Tavily) |
-| Armenian groceries | Search, products, categories and branch finder for Yerevan City, Parma and SAS, with live AMD prices and discounts |
-| Shopping | Amazon, Walmart, Apple, and iStore.am (Apple's Armenian reseller) |
-| Video and social | YouTube channels, videos, comments and transcripts; Instagram profiles, posts and comments |
-| Files | List, read, search, write, edit, rename and delete inside a private workspace, with checks against overwriting stale versions |
-| Slides | `create_presentation` builds a real `.pptx` deck |
-| Visuals | `show_widget` renders interactive visuals (charts, diagrams, small calculators) inline in the chat |
-| Skills | `read_skill` loads instruction packs only when needed |
-
-### Skills
-
-Skills are task-specific instruction packs. They stay out of the system prompt until a task needs them, which keeps the agent fast and focused. They load through `read_skill` or a slash command.
-
-- `research`: in-depth investigations across many sources, with source evaluation and a fixed synthesis format
-- `shopping`: picks the right retailer tool for the region and never mixes currencies
-- `social-lookup`: lookups of specific YouTube videos and Instagram posts, page by page, without inventing IDs
-- `artifact-builder`: presentations, dashboards and standalone HTML reports
-
-### The website
-
-- Light, dark and system themes, adjustable layout and reading size
-- 8 languages: English, Հայերեն, Français, Deutsch, Español, 日本語, Português, 한국어
-- Rich results shown inline: charts (line, bar, scatter, area and pie, with smooth curves, labeled points, reference lines, table and CSV view), interactive widgets with sliders and live plots, maps, products, YouTube clips, rate tables and math
-- A Customize page with its own URL: MCP servers (yours and discoverable), skills and tools, each clickable through to a detail view with toggles
-- File uploads, a workspace viewer, search across tasks (⌘K), and export to Markdown or DOCX
+## What it does
 
 | | |
 |---|---|
-| ![Home, light](docs/screenshots/home-light.png) | ![Home, dark](docs/screenshots/home-dark.png) |
-| ![Model picker](docs/screenshots/model-picker.png) | ![Appearance settings](docs/screenshots/settings-appearance.png) |
+| **Cheapest groceries.** Paste or photograph a shopping list. Corro prices it at Parma, SAS Market and Yerevan City (about 56,000 products), finds the cheapest single store or the smartest split, and counts the trip. | <img src="docs/screenshots/groceries.png" width="420"> |
+| **Best exchange rate near you.** Over 80 banks and exchange points, ranked by what you actually get after the trip, compared with the Central Bank rate, with opening hours and real logos. | <img src="docs/screenshots/exchange.png" width="420"> |
+| **Is it healthy?** Nutri-Score, NOVA processing group, fat, sugar and salt levels, ingredients, allergens and additives from Open Food Facts. | <img src="docs/screenshots/food.png" width="420"> |
+| **Fair taxi fares.** Yandex Go's published rates on the real route with live traffic, calibrated with real prices, and a deep link that opens the ride. | <img src="docs/screenshots/taxi.png" width="420"> |
 
----
+Also: company checks in the State Register before you pay, brand reputation from the news, nearest stores, plugins (Yerevan air quality, Yerevan City cart), clarifying questions when something is ambiguous, Research mode for longer answers, read-aloud answers, and English, Russian and Armenian.
 
-## Models
+## How it is built
 
-| Key | Where it runs | Cost | Notes |
-|---|---|---|---|
-| `kimi-k3` (default) | Free keyless mirror | Free | Speed varies, from about 3 to 10 tokens per second at worst |
-| `kimi-k3-fast` | Your own Modal deployment | Uses credits | Same model, fast and steady. This is the website's **Turbo** toggle |
-| `qwen3-max` | xKiro free tier | Free tier | 1M context, adjustable reasoning effort |
+<p align="center"><img src="docs/diagrams/architecture.svg" alt="Web app, Rust API with agent, tools, database and scheduler, plus the model, live web, plugins and local sources" width="100%"></p>
 
-Choose a model per request with `"model": "kimi-k3-fast"`, `?model=fast` or `"fast": true`. To change the defaults, set `CORRO_DEFAULT_MODEL` or `CORRO_FAST_MODEL`.
+- **Web:** Next.js 16 and React 19. Chats, tracked baskets and settings stay in the browser; nothing about the user is stored on the server.
+- **API:** one Rust binary (axum, tokio, SQLite), about 60 MB of RAM. It runs the agent loop against an OpenAI-compatible model, every tool, the scrapers and the MCP plugin host.
+- **Data:** the agent never scrapes live for prices. Scrapers fill one SQLite file on a schedule, so answers are fast and say when the prices were read.
 
-Token counts use a fitted tokenizer for each model: exact where the ranks are published, calibrated estimates where they are not. See `/tokens` and `/models`.
+<p align="center"><img src="docs/diagrams/data-pipeline.svg" alt="Sources feed three refresh schedules into one database, which the matcher and API read" width="100%"></p>
 
----
+## Control panel
 
-## API at a glance
+The API serves its own panel at `http://localhost:4000`: live jobs and logs, request and chat analytics, a data browser, and editors for calling any tool or API route. It only works on the machine that runs Corro; it is switched off for tunnelled visitors.
 
-| Method | Path | Purpose |
-|---|---|---|
-| `POST` | `/say` | Plain text in, streaming plain text out |
-| `POST` | `/chat` | Full agent run, as JSON or as SSE with `"stream": true` |
-| `GET` | `/sessions`, `/sessions/:id` | List and inspect tasks |
-| `PATCH`, `DELETE` | `/sessions/:id` | Rename or delete a task |
-| `GET` | `/models`, `/models/:key` | Model cards and tokenizer status |
-| `GET` | `/skills`, `/skills/:name` | Skill index and one skill body |
-| `POST` | `/suggestions` | Follow-up chips for a finished turn |
-| `GET` | `/speech` | Whether speech is configured, with voice and char limit |
-| `POST` | `/speak` | Text in, spoken audio out |
-| `GET`, `POST` | `/tools`, `/tools/:name` | List the tools, or run one without a model |
-| `GET` | `/prompt` | The system prompt exactly as the agent sees it |
-| `POST` | `/tokens` | Count tokens, optionally including prompt and tools |
-| `GET` | `/workspace/view` | Serve a workspace file as itself |
-| `GET` | `/` | The control console |
+<p align="center"><img src="docs/screenshots/ops-overview.png" alt="Control panel overview with figures, request chart and refresh jobs" width="900"></p>
 
-The full reference is in [`API/README.md`](API/README.md).
+| | |
+|---|---|
+| <img src="docs/screenshots/ops-logs.png" alt="Live log in a terminal style"> | <img src="docs/screenshots/ops-tools.png" alt="Tool call with a JSON editor and response viewer"> |
 
----
+## Run it
 
-## Project structure
+Requirements: Rust (stable), Node 22+ with pnpm, and an `important.env` in the repo root. Copy [`important.env.example`](important.env.example) and fill in the keys you have; every feature without a key switches itself off.
 
-```
-API/              the agent
-  src/agent/        run loop, system prompt, tools, skill loader
-  src/routes/       HTTP endpoints
-  src/tokenizer/    token counting and calibration
-  skills/           research, shopping, social-lookup, artifact-builder
-website/          the Next.js frontend
-Branding/         logo system, icons, social cards, design tokens
-docs/             screenshots
+```bash
+cp important.env.example important.env
+
+# API, scheduler and the optional ngrok tunnel, on http://localhost:4000
+cd server
+cargo build --release
+target/release/corro up
+
+# Website on http://localhost:3000
+cd Web
+pnpm install
+pnpm dev
 ```
 
-More detail: [`website/README.md`](website/README.md) for the frontend and [`Branding/BRAND.md`](Branding/BRAND.md) for the logo rules.
+Other commands: `corro serve` (API only), `corro schedule` (jobs only), `corro scrape <parma|sas|yerevancity|rateam|cba|branches|orgbranches>`.
+
+Tests: `cd server && cargo test` (237 tests).
+
+## Documentation
+
+Full technical documentation is in [`docs/`](docs/README.md):
+
+| | |
+|---|---|
+| [Architecture](docs/architecture.md) | How the pieces fit, the life of a question, and a map of every module in the server and the website |
+| [Agent](docs/agent.md) | Model providers, the tool loop, every tool, widgets, plugins and the rules that keep answers honest |
+| [Data](docs/data.md) | Sources, refresh jobs, the database schema, product matching, trip, taxi and exchange models |
+| [HTTP API](docs/api.md) | Every route, the streaming events and the main result shapes |
+| [Configuration](docs/configuration.md) | All environment variables and files |
+| [Development](docs/development.md) | Setup, commands, tests, conventions, and how to add a tool, scraper, widget or plugin |
+| [Security and privacy](docs/security-and-privacy.md) | What is stored, what leaves the machine, the public gate |
+| [Design decisions](docs/design-decisions.md) | Why it is built this way, and the known limits |
+
+Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Repository
+
+```
+Web/        Next.js app: chat, widgets, mascot, plugins
+server/     Rust API: agent, tools, scrapers, scheduler, MCP plugins, control panel (server/public)
+docs/       documentation, diagrams, screenshots and the commercial
+Branding/   social banners used by this README
+```
+
+The source code has no comments by convention: names, types and tests carry the intent, and the reasoning lives in `docs/`.
+
+## Public API through ngrok
+
+The API can be published with ngrok's free static domain: set `NGROK_URL=<your-name>.ngrok-free.dev` in `important.env` and `corro up` starts the tunnel, then build the website with `NEXT_PUBLIC_API_URL=https://<your-name>.ngrok-free.dev`. Requests that arrive through a proxy (`X-Forwarded-For`) are treated as public: the control panel, the data explorer (`/api/db/*`), direct tool calls (`/api/tool/*`), plugin start/stop and the Yerevan City login are switched off, chat is rate-limited per visitor (20 messages per 10 minutes), and CORS only allows the origins in `CORS_ORIGIN` (comma-separated; default `http://localhost:3000`). Requests from the local machine keep full access.
 
 ## License
 

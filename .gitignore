@@ -1,1 +1,30 @@
+# private working notes
+CLAUDE.md
+claude/
+.claude/
 GUIDE.md
+
+# secrets (copy important.env.example to important.env)
+important.env
+*.env
+.env*
+!.env.example
+!important.env.example
+
+# local archive and scratch work
+_archive/
+
+# dependencies and build output
+node_modules/
+.next/
+out/
+server/target/
+server/data/
+
+# logs, caches, editor and OS noise
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+__pycache__/
+.vercel/

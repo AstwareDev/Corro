@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Corro server</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="shell" id="shell">
+  <aside class="side">
+    <div class="brand"><span class="wordmark">Corro</span><span class="brand-tag">Server</span></div>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <span class="nav-hi" id="navHi" aria-hidden="true"></span>
+      <a href="#overview" data-view="overview" title="Overview (1)"><i data-icon="layout-dashboard"></i><span>Overview</span></a>
+      <a href="#jobs" data-view="jobs" title="Jobs (2)"><i data-icon="calendar-clock"></i><span>Jobs</span><b class="count" id="jobsCount" hidden></b></a>
+      <a href="#logs" data-view="logs" title="Logs (3)"><i data-icon="terminal"></i><span>Logs</span></a>
+      <a href="#data" data-view="data" title="Data (4)"><i data-icon="database"></i><span>Data</span></a>
+      <a href="#tools" data-view="tools" title="Tools (5)"><i data-icon="wrench"></i><span>Tools</span></a>
+      <a href="#chat" data-view="chat" title="Chat (6)"><i data-icon="message-circle"></i><span>Chat</span></a>
+    </nav>
+    <div class="status-block" id="conn" data-state="connecting" role="status" aria-live="polite">
+      <span class="sb-icon" id="sbIcon"></span>
+      <span class="sb-text"><strong id="sbTitle">Connecting</strong><span id="sbSub">Reaching the server</span></span>
+    </div>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <section class="view" id="v-overview" aria-labelledby="t-overview">
+      <header class="head">
+        <h1 id="t-overview">Overview</h1>
+        <p class="status" id="statusLine">Connecting to the server</p>
+      </header>
+      <ul class="attention" id="attention" hidden></ul>
+
+      <dl class="figures">
+        <div><dt><i data-icon="activity"></i>Requests, last hour</dt><dd class="value" id="fReq">–</dd><dd class="sub" id="fReqSub">&nbsp;</dd></div>
+        <div><dt><i data-icon="message-circle"></i>Chats, last hour</dt><dd class="value" id="fChat">–</dd><dd class="sub" id="fChatSub">&nbsp;</dd></div>
+        <div><dt><i data-icon="timer"></i>Median response</dt><dd class="value" id="fMed">–</dd><dd class="sub" id="fMedSub">&nbsp;</dd></div>
+        <div><dt><i data-icon="triangle-alert"></i>Server errors, last hour</dt><dd class="value" id="fErr">–</dd><dd class="sub" id="fErrSub">&nbsp;</dd></div>
+      </dl>
+
+      <section class="block" aria-labelledby="h-chart">
+        <div class="block-head"><h2 id="h-chart">Requests per minute</h2><span class="sub num" id="chartReadout">Last 60 minutes</span></div>
+        <div class="chart-box">
+          <div class="chart" id="chart" role="img" aria-label="Requests per minute"></div>
+          <div class="axis"><span>60 min ago</span><span>Now</span></div>
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="h-ovjobs">
+        <div class="block-head"><h2 id="h-ovjobs">Jobs</h2><a href="#jobs">All jobs</a></div>
+        <ul class="list" id="ovJobs"></ul>
+      </section>
+
+      <div class="block two">
+        <section aria-labelledby="h-fresh">
+          <div class="block-head"><h2 id="h-fresh">Data</h2><a href="#data">Browse</a></div>
+          <ul class="list" id="ovData"></ul>
+        </section>
+        <section aria-labelledby="h-svc">
+          <div class="block-head"><h2 id="h-svc">Services</h2></div>
+          <ul class="list" id="ovSvc"></ul>
+        </section>
+      </div>
+
+      <div class="block two">
+        <section aria-labelledby="h-tools">
+          <div class="block-head"><h2 id="h-tools">Busiest tools</h2><span class="sub">Since the server started</span></div>
+          <ul class="list" id="ovTools"></ul>
+        </section>
+        <section aria-labelledby="h-routes">
+          <div class="block-head"><h2 id="h-routes">Busiest routes</h2><span class="sub">Since the server started</span></div>
+          <ul class="list" id="ovRoutes"></ul>
+        </section>
+      </div>
+
+      <section class="block" aria-labelledby="h-act">
+        <div class="block-head"><h2 id="h-act">Recent activity</h2><a href="#logs">Open logs</a></div>
+        <ol class="term-body mini" id="ovLog" aria-label="Recent log lines"></ol>
+      </section>
+    </section>
+
+    <section class="view" id="v-jobs" aria-labelledby="t-jobs" hidden>
+      <header class="head">
+        <h1 id="t-jobs">Jobs</h1>
+        <p class="status" id="jobsStatus"></p>
+      </header>
+      <div class="banner" id="schedBanner" hidden></div>
+      <ul class="list" id="jobList"></ul>
+      <section class="block" aria-labelledby="h-hist">
+        <div class="block-head"><h2 id="h-hist">History</h2><span class="sub">Last 30 runs</span></div>
+        <div class="scroll"><table class="tbl" id="histTable"><thead><tr><th>Job</th><th>Started</th><th class="r">Took</th><th>Result</th><th>Run</th></tr></thead><tbody></tbody></table></div>
+      </section>
+    </section>
+
+    <section class="view" id="v-logs" aria-labelledby="t-logs" hidden>
+      <header class="head">
+        <h1 id="t-logs">Logs</h1>
+        <p class="status" id="logStatus"></p>
+      </header>
+      <div class="term" id="term">
+        <div class="term-bar">
+          <span class="term-title"><i data-icon="square-terminal"></i><span>corro-server — logs</span></span>
+          <span class="term-live" id="termLive"></span>
+        </div>
+        <div class="term-cmd">
+          <span class="ps" aria-hidden="true">❯</span>
+          <code>tail -f corro.log | grep</code>
+          <input id="logQ" type="search" placeholder="text" aria-label="Filter log lines" autocomplete="off" spellcheck="false">
+          <label class="flag" for="logLevel">--level</label>
+          <select id="logLevel"><option value="all">all</option><option value="warn">warn</option><option value="error">error</option></select>
+          <label class="flag" for="logSource">--source</label>
+          <select id="logSource"><option value="">all</option></select>
+          <span class="grow"></span>
+          <button class="btn sm" id="logFollow" type="button" aria-pressed="true"><i data-icon="arrow-down-to-line"></i>Follow</button>
+          <button class="btn icon" id="logSave" type="button" aria-label="Download the log" title="Download"><i data-icon="download"></i></button>
+          <button class="btn icon" id="logClear" type="button" aria-label="Clear the view" title="Clear view"><i data-icon="eraser"></i></button>
+        </div>
+        <div class="term-wrap">
+          <ol class="term-body" id="logList" role="log" aria-live="off" aria-label="Server log" tabindex="0"></ol>
+          <button class="jump" id="jump" type="button" hidden><i data-icon="arrow-down-to-line"></i><span id="jumpText"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-data" aria-labelledby="t-data" hidden>
+      <header class="head">
+        <h1 id="t-data">Data</h1>
+        <p class="status" id="dataStatus"></p>
+      </header>
+      <section aria-labelledby="h-prod">
+        <div class="block-head"><h2 id="h-prod">Products</h2><span class="sub num" id="pInfo"></span></div>
+        <div class="toolbar">
+          <span class="field grow"><i data-icon="search"></i><input id="pQ" type="search" placeholder="Name contains: milk, կաթ, молоко" aria-label="Product name contains" autocomplete="off"></span>
+          <select id="pStore" aria-label="Store"><option value="">All stores</option><option value="parma">Parma</option><option value="sas">SAS Market</option><option value="yerevancity">Yerevan City</option></select>
+          <select id="pUnit" aria-label="Unit"><option value="">Any unit</option><option>L</option><option>kg</option><option>pc</option></select>
+          <select id="pSort" aria-label="Sort"><option value="name">By name</option><option value="unit_price">By unit price</option></select>
+          <button class="btn icon" id="pPrev" type="button" aria-label="Previous page"><i data-icon="chevron-left"></i></button>
+          <button class="btn icon" id="pNext" type="button" aria-label="Next page"><i data-icon="chevron-right"></i></button>
+        </div>
+        <div class="scroll" id="products"></div>
+      </section>
+      <section class="block" aria-labelledby="h-rates">
+        <div class="block-head"><h2 id="h-rates">Exchange rates</h2></div>
+        <div class="toolbar">
+          <input id="rCur" value="USD" size="4" aria-label="Currency" autocomplete="off">
+          <select id="rKind" aria-label="Kind"><option value="">Banks and exchange points</option><option value="bank">Banks</option><option value="exchange_point">Exchange points</option></select>
+          <select id="rCh" aria-label="Channel"><option value="cash">Cash</option><option value="card">Card</option><option value="clearing">Clearing</option><option value="corporate">Corporate</option></select>
+        </div>
+        <div class="scroll" id="rates"></div>
+      </section>
+    </section>
+
+    <section class="view" id="v-tools" aria-labelledby="t-tools" hidden>
+      <header class="head">
+        <h1 id="t-tools">Tools</h1>
+        <p class="status">Call an agent tool or any API route. The editors validate JSON and suggest fields. Run with Ctrl+Enter.</p>
+      </header>
+
+      <div class="seg" id="labTabs" role="tablist" aria-label="Test type">
+        <span class="seg-hi" aria-hidden="true"></span>
+        <button type="button" role="tab" data-tab="tool" aria-selected="true"><i data-icon="wrench"></i>Tool call</button>
+        <button type="button" role="tab" data-tab="http" aria-selected="false"><i data-icon="braces"></i>HTTP request</button>
+        <button type="button" role="tab" data-tab="smoke" aria-selected="false"><i data-icon="list-checks"></i>Smoke test</button>
+      </div>
+
+      <div class="lab-panel" id="lab-tool" role="tabpanel">
+        <div class="lab">
+          <section class="pane" aria-label="Tool request">
+            <div class="pane-head">
+              <span class="select-wrap grow"><select id="tName" aria-label="Tool"></select></span>
+              <button class="btn primary" id="tRun" type="button"><i data-icon="play"></i>Run<kbd>Ctrl ↵</kbd></button>
+            </div>
+            <p class="pane-note" id="tDesc">Loading tools</p>
+            <div class="pane-bar">
+              <span class="pane-label">Arguments</span>
+              <span class="grow"></span>
+              <button class="btn quiet sm" id="tFormat" type="button"><i data-icon="wand-sparkles"></i>Format</button>
+              <button class="btn quiet sm" id="tReset" type="button"><i data-icon="refresh-cw"></i>Reset</button>
+            </div>
+            <div class="editor" id="tEditor"><div class="editor-wait">Loading editor</div></div>
+          </section>
+          <section class="pane" aria-label="Tool response">
+            <div class="pane-head">
+              <div class="resp-meta" id="tMeta"><span class="sub">No response yet</span></div>
+              <span class="grow"></span>
+              <button class="btn quiet sm" id="tCopy" type="button"><i data-icon="copy"></i>Copy</button>
+            </div>
+            <div class="pane-bar"><span class="pane-label">Response</span></div>
+            <div class="editor" id="tOut"><div class="editor-wait">Loading editor</div></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="lab-panel" id="lab-http" role="tabpanel" hidden>
+        <div class="lab">
+          <section class="pane" aria-label="HTTP request">
+            <div class="pane-head req-line">
+              <select id="rMethod" aria-label="Method"><option>GET</option><option>POST</option></select>
+              <input class="grow mono" id="rPath" list="rPaths" value="/api/health" spellcheck="false" autocomplete="off" aria-label="Path">
+              <datalist id="rPaths"></datalist>
+              <button class="btn primary" id="rSend" type="button"><i data-icon="send"></i>Send<kbd>Ctrl ↵</kbd></button>
+            </div>
+            <div class="pane-bar">
+              <span class="pane-label">Body</span>
+              <span class="grow"></span>
+              <span class="select-wrap"><select id="rPreset" aria-label="Samples"></select></span>
+              <button class="btn quiet sm" id="rFormat" type="button"><i data-icon="wand-sparkles"></i>Format</button>
+            </div>
+            <div class="editor" id="rEditor"><div class="editor-wait">Loading editor</div></div>
+          </section>
+          <section class="pane" aria-label="HTTP response">
+            <div class="pane-head">
+              <div class="resp-meta" id="rMeta"><span class="sub">No response yet</span></div>
+              <span class="grow"></span>
+              <button class="btn quiet sm" id="rCopy" type="button"><i data-icon="copy"></i>Copy</button>
+            </div>
+            <div class="pane-bar">
+              <div class="seg sm" id="rTabs" role="tablist" aria-label="Response part">
+                <span class="seg-hi" aria-hidden="true"></span>
+                <button type="button" role="tab" data-part="body" aria-selected="true">Body</button>
+                <button type="button" role="tab" data-part="headers" aria-selected="false">Headers</button>
+              </div>
+            </div>
+            <div class="editor" id="rOut"><div class="editor-wait">Loading editor</div></div>
+            <div class="hdrs" id="rHdrs" hidden></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="lab-panel" id="lab-smoke" role="tabpanel" hidden>
+        <div class="pane smoke">
+          <div class="pane-head">
+            <div class="grow"><div class="title">Smoke test</div><div class="sub">Calls each tool with a known question and checks the shape of the answer. Some checks use live services.</div></div>
+            <button class="btn primary" id="smoke" type="button"><i data-icon="play"></i>Run all checks</button>
+          </div>
+          <div class="smoke-sum" id="smokeSum" hidden></div>
+          <ul class="checks" id="smokeOut"></ul>
+        </div>
+      </div>
+
+      <section class="block" aria-labelledby="h-recent" id="recentBlock" hidden>
+        <div class="block-head"><h2 id="h-recent">Recent calls</h2><button class="btn quiet sm" id="recentClear" type="button">Clear</button></div>
+        <ul class="list" id="recent"></ul>
+      </section>
+    </section>
+
+    <section class="view" id="v-chat" aria-labelledby="t-chat" hidden>
+      <header class="head">
+        <h1 id="t-chat">Chat</h1>
+        <p class="status">Talk to the agent and watch its thinking, tool calls and answer arrive.</p>
+      </header>
+      <div class="composer">
+        <textarea id="cQ" rows="3" aria-label="Question">Where is it cheapest to buy 2L milk, a dozen eggs and 1kg rice? Then tell me where to change $200.</textarea>
+        <div class="composer-bar">
+          <label class="check"><input type="checkbox" id="cThink"> Show thinking</label>
+          <span class="sub num grow" id="cInfo"></span>
+          <button class="btn" id="cClear" type="button"><i data-icon="eraser"></i>Clear</button>
+          <button class="btn" id="cStop" type="button" disabled><i data-icon="square"></i>Stop</button>
+          <button class="btn primary" id="cGo" type="button"><i data-icon="send"></i>Send</button>
+        </div>
+      </div>
+      <div id="cOut"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="confirm" aria-labelledby="cfTitle">
+  <form method="dialog">
+    <h2 id="cfTitle"></h2>
+    <p id="cfBody"></p>
+    <div class="actions">
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn primary" value="ok" id="cfOk">Run</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="/icons.js"></script>
+<script src="/app.js"></script>
+<script src="/lab.js"></script>
+<script>boot();</script>
+</body>
+</html>

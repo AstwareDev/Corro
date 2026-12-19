@@ -1,0 +1,44 @@
+[package]
+name = "corro-server"
+version = "2.0.0"
+edition = "2021"
+
+[[bin]]
+name = "corro"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.8", features = ["json", "macros"] }
+tower-http = { version = "0.6", features = ["fs", "cors", "limit"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip", "brotli", "stream", "cookies"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+scraper = "0.20"
+regex = "1"
+fancy-regex = "0.14"
+chrono = { version = "0.4", features = ["serde"] }
+dotenvy = "0.15"
+anyhow = "1"
+futures = "0.3"
+async-stream = "0.3"
+tokio-stream = "0.1"
+urlencoding = "2"
+url = "2"
+rand = "0.8"
+base64 = "0.22"
+rmcp = { version = "0.8", features = ["client", "transport-child-process"] }
+chrono-tz = { version = "0.10", features = ["case-insensitive"] }
+tokio-util = "0.7"
+socket2 = "0.6"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
