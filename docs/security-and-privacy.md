@@ -23,6 +23,7 @@ The model provider receives the conversation, tool results (shop and product dat
 | Model endpoint | Conversation, tool results, optional photos and device context |
 | Nominatim, OSRM (OpenStreetMap) | Place names and coordinates for geocoding and routing |
 | Mapbox | Route coordinates for live-traffic duration (only with a token) |
+| Suggestion model | The last four turns of the conversation (user messages and Corro's answers, no photos or tool results), after each finished answer. Same endpoint as the chat model unless `SUGGEST_BASE_URL` is set |
 | Tavily | Search queries and URLs for web tools |
 | ElevenLabs | The answer text to be read aloud (only when the user presses the speaker) |
 | Open Food Facts, shop pages, State Register | Product barcodes and ids, company search terms |

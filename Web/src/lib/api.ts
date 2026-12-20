@@ -1,4 +1,4 @@
-export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+export const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
 
 export function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
@@ -84,6 +84,17 @@ export async function streamChat(
       } catch {
       }
     }
+  }
+}
+
+export async function fetchSuggestions(messages: { role: Role; content: string }[], lang: string, signal: AbortSignal): Promise<string[]> {
+  try {
+    const r = await apiFetch(`${API}/api/suggest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages, lang }), signal });
+    if (!r.ok) return [];
+    const j = (await r.json()) as { suggestions?: unknown };
+    return Array.isArray(j.suggestions) ? j.suggestions.filter((s): s is string => typeof s === "string" && !!s.trim()).slice(0, 3) : [];
+  } catch {
+    return [];
   }
 }
 

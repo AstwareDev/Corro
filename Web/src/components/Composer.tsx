@@ -13,8 +13,8 @@ import { MdEditor } from "./MdEditor";
 const EASE = [0.16, 1, 0.3, 1] as const;
 const EFFORTS: Effort[] = ["off", "low", "high", "max"];
 
-export function Composer({ t, busy, opts, onOpts, speeds, onSend, onStop, autoFocus, placement = "top", tall, asking }: {
-  asking?: boolean; t: T; busy: boolean; opts: RunOpts; onOpts: (o: RunOpts) => void; speeds: Speed[];
+export function Composer({ t, busy, opts, onOpts, speeds, onSend, onStop, autoFocus, placement = "top", tall, asking, ghost }: {
+  asking?: boolean; ghost?: string[]; t: T; busy: boolean; opts: RunOpts; onOpts: (o: RunOpts) => void; speeds: Speed[];
   onSend: (text: string, photos: Photo[]) => void; onStop: () => void; autoFocus?: boolean; placement?: "top" | "bottom"; tall?: boolean;
 }) {
   const [text, setText] = useState("");
@@ -113,6 +113,7 @@ export function Composer({ t, busy, opts, onOpts, speeds, onSend, onStop, autoFo
         placeholder={asking ? t.s.answerPh : t.placeholder}
         label={asking ? t.s.answerPh : t.placeholder}
         autoFocus={autoFocus}
+        ghost={busy || photos.length ? undefined : ghost}
         className={tall ? "min-h-[84px] text-[15px]" : "min-h-[44px] text-body"}
       />
 

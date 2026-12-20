@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildContext, locStatus, requestLocation, type Privacy } from "@/lib/context";
-import { health, streamChat, type ChatMessage, type Effort, type RunOpts, type Speed } from "@/lib/api";
+import { fetchSuggestions, health, streamChat, type ChatMessage, type Effort, type RunOpts, type Speed } from "@/lib/api";
 import { rememberFull, type Photo } from "@/lib/attach";
 import { applyEvent, askedOf, loadChats, newChat, saveChats, titleFrom, toApi, type Chat } from "@/lib/chats";
 import clsx from "clsx";
@@ -46,6 +46,7 @@ export function App() {
   const [lang, setLang] = useState<Lang>("en");
   const [opts, setOpts] = useState<RunOpts>({ speed: "ultrafast", effort: "off", research: false });
   const [mascotOn, setMascotOn] = useState(true);
+  const [suggestOn, setSuggestOn] = useState(true);
   const [privacy, setPrivacy] = useState<Privacy>({ time: true, location: true });
   const [locBlocked, setLocBlocked] = useState(false);
   const [speeds, setSpeeds] = useState<Speed[]>(["standard", "ultrafast"]);
@@ -58,6 +59,9 @@ export function App() {
   const [panel, setPanel] = useState(false);
   const [down, setDown] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  const [suggest, setSuggest] = useState<{ chatId: string; items: string[] } | null>(null);
+  const suggestCtl = useRef<AbortController | null>(null);
+  const stopped = useRef(false);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
 
@@ -94,6 +98,7 @@ export function App() {
     } catch {
     }
     setMascotOn(pref("mascot") !== "0");
+    setSuggestOn(pref("suggest") !== "0");
     setPrivacy({ time: pref("ctxTime") !== "0", location: pref("ctxLoc") !== "0" });
     setReady(true);
     void health().then((h) => {
@@ -116,9 +121,15 @@ export function App() {
     setPref("research", opts.research ? "1" : "0");
     setPref("plugins", JSON.stringify(plugins));
     setPref("mascot", mascotOn ? "1" : "0");
+    setPref("suggest", suggestOn ? "1" : "0");
     setPref("ctxTime", privacy.time ? "1" : "0");
     setPref("ctxLoc", privacy.location ? "1" : "0");
-  }, [opts, mascotOn, privacy, plugins, ready]);
+  }, [opts, mascotOn, suggestOn, privacy, plugins, ready]);
+  useEffect(() => {
+    if (suggestOn) return;
+    suggestCtl.current?.abort();
+    setSuggest(null);
+  }, [suggestOn]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -150,6 +161,9 @@ export function App() {
     async (chatId: string, history: ChatMessage[]) => {
       const reply: ChatMessage = { id: uid(), role: "assistant", content: "", pending: true, tools: [] };
       stick.current = true;
+      stopped.current = false;
+      suggestCtl.current?.abort();
+      setSuggest(null);
       setChats((cs) => cs.map((c) => (c.id === chatId ? { ...c, updatedAt: Date.now(), messages: [...history, reply] } : c)));
       setBusy(true);
       const ctrl = new AbortController();
@@ -211,7 +225,10 @@ export function App() {
     if (lastUser >= 0) void run(active.id, active.messages.slice(0, lastUser + 1));
   }, [active, busy, run]);
 
-  const stop = () => abort.current?.abort();
+  const stop = () => {
+    stopped.current = true;
+    abort.current?.abort();
+  };
 
   const startNew = () => {
     if (busy) stop();
@@ -248,15 +265,23 @@ export function App() {
           const saving = (last.tools ?? []).map((r) => (r.result as { saving_vs_best_single_store_amd?: number } | undefined)?.saving_vs_best_single_store_amd ?? 0).find((v) => v > 0);
           setMascotEvent({ kind: "success", chip: saving ? `−${Math.round(saving).toLocaleString("en-US")} ֏` : null, at: Date.now() });
         }
+        if (suggestOn && !last.error && !stopped.current && last.content.trim() && !askedOf(last)) {
+          const ctl = new AbortController();
+          suggestCtl.current = ctl;
+          void fetchSuggestions(messages.slice(-4).map((m) => ({ role: m.role, content: m.content })), lang, ctl.signal).then((items) => {
+            if (!ctl.signal.aborted && items.length) setSuggest({ chatId: activeId, items });
+          });
+        }
       }
     }
     wasBusy.current = busy;
-  }, [busy, messages]);
+  }, [busy, messages, lang, activeId, suggestOn]);
 
   if (!ready) return null;
   const empty = messages.length === 0;
   const lastFailed = messages.at(-1)?.error;
   const asking = !busy && !!askedOf(messages.at(-1));
+  const ghost = !busy && !asking && suggest?.chatId === activeId ? suggest.items : undefined;
 
   const sourceCount = countSources(sourceTurns);
 
@@ -353,7 +378,7 @@ export function App() {
               <div className="mx-auto w-full max-w-[768px]">
                 <div className="relative">
                   {mascotOn && <Mascot busy={busy} event={mascotEvent} asking={asking} className="z-10" size={84} />}
-                  <Composer t={t} busy={busy} opts={opts} onOpts={setOpts} speeds={speeds} onSend={send} onStop={stop} autoFocus asking={asking} />
+                  <Composer t={t} busy={busy} opts={opts} onOpts={setOpts} speeds={speeds} onSend={send} onStop={stop} autoFocus asking={asking} ghost={ghost} />
                 </div>
                 <p className="py-2 text-center text-caption text-ink-muted">{t.m.disclaimer}</p>
               </div>
@@ -377,6 +402,8 @@ export function App() {
         onClearAll={clearAll}
         mascot={mascotOn}
         onMascot={setMascotOn}
+        suggest={suggestOn}
+        onSuggest={setSuggestOn}
         privacy={privacy}
         locBlocked={locBlocked}
         onPrivacy={(patch) => {

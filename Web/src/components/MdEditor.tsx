@@ -1,6 +1,6 @@
 "use client";
 import clsx from "clsx";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { continueList, indentList, toggleWrap, type Edit } from "@/lib/mdEdit";
 import { liveHtml } from "@/lib/mdLive";
 
@@ -60,10 +60,17 @@ function setCaret(el: HTMLElement, text: string, s: number, e: number) {
 
 interface Snap { t: string; s: number; e: number }
 
-export function MdEditor({ value, onChange, onSubmit, onFiles, placeholder, label, autoFocus, className }: {
-  value: string; onChange: (v: string) => void; onSubmit: () => void; onFiles?: (files: File[]) => void; placeholder: string; label: string; autoFocus?: boolean; className?: string;
+export function MdEditor({ value, onChange, onSubmit, onFiles, placeholder, label, autoFocus, className, ghost }: {
+  value: string; onChange: (v: string) => void; onSubmit: () => void; onFiles?: (files: File[]) => void; placeholder: string; label: string; autoFocus?: boolean; className?: string; ghost?: string[];
 }) {
   const el = useRef<HTMLDivElement>(null);
+  const ghostKey = ghost?.join("\n") ?? "";
+  const [pick, setPick] = useState({ key: "", i: 0 });
+  const shown = ghost?.length && !value ? ghost[(pick.key === ghostKey ? pick.i : 0) % ghost.length] : "";
+  const shownRef = useRef("");
+  useEffect(() => {
+    shownRef.current = shown;
+  });
   const cur = useRef("");
   const composing = useRef(false);
   const hist = useRef<{ list: Snap[]; i: number; at: number; typing: boolean }>({ list: [{ t: "", s: 0, e: 0 }], i: 0, at: 0, typing: false });
@@ -137,6 +144,31 @@ export function MdEditor({ value, onChange, onSubmit, onFiles, placeholder, labe
     onChangeRef.current(s.t);
   };
 
+  const accept = () => {
+    const text = shownRef.current;
+    if (!text) return;
+    el.current?.focus();
+    commit(text, [text.length, text.length], false);
+  };
+
+  const cycle = (d: 1 | -1) => {
+    const n = ghost?.length ?? 0;
+    if (n > 1) setPick((p) => ({ key: ghostKey, i: ((p.key === ghostKey ? p.i : 0) + d + n) % n }));
+  };
+
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const a = document.activeElement;
+      if ((a && a !== document.body) || !shownRef.current) return;
+      e.preventDefault();
+      accept();
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useLayoutEffect(() => {
     if (value === cur.current) return;
     paint(value, null);
@@ -160,7 +192,9 @@ export function MdEditor({ value, onChange, onSubmit, onFiles, placeholder, labe
       role="textbox"
       aria-multiline="true"
       aria-label={label}
-      data-placeholder={placeholder}
+      data-placeholder={shown || placeholder}
+      data-ghost={shown ? "" : undefined}
+      aria-keyshortcuts={shown ? "Tab" : undefined}
       contentEditable="plaintext-only"
       suppressContentEditableWarning
       spellCheck
@@ -193,6 +227,18 @@ export function MdEditor({ value, onChange, onSubmit, onFiles, placeholder, labe
         const value = cur.current;
         const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
         let x: Edit | null = null;
+        if (shownRef.current && !value && !mod && !e.altKey) {
+          if (e.key === "Tab" && !e.shiftKey) {
+            e.preventDefault();
+            accept();
+            return;
+          }
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            cycle(e.key === "ArrowDown" ? 1 : -1);
+            return;
+          }
+        }
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
           onSubmit();

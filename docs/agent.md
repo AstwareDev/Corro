@@ -141,3 +141,7 @@ When the user allows it, a request carries `context` with time zone, app languag
 ## Read-aloud
 
 `POST /api/tts` turns an answer into speech with ElevenLabs (`eleven_v4`, which supports Armenian). Only the answer text is spoken, never thinking, tool steps or widgets. Clips are cached in SQLite so replays cost nothing.
+
+## Prompt suggestions
+
+After an answer finishes, the website asks `POST /api/suggest` for up to three follow-up messages and shows the first as ghost text in the empty prompt bar. Tab writes it into the bar, the up and down arrows switch between the three, typing replaces it. [suggest.rs](../server/src/suggest.rs) sends the last four turns to a small model (`SUGGEST_BASE_URL`, `SUGGEST_MODEL`, default `qwen4-35b-a3b`; without a base URL the chat model is used with thinking off), asks for a JSON array written as the user in the user's language, and drops repeats, over-long lines, copied examples and echoed instructions. A failure returns an empty list and the website shows no suggestion. Settings > Answers > Prompt suggestions turns it off (stored as `corro.suggest`, default on); off means no request is made.

@@ -251,6 +251,10 @@ pub fn llm_client(r: Route) -> Result<LlmClient, LlmError> {
     Ok(LlmClient { key: api_key(r.provider), route: r })
 }
 
+pub fn llm_client_keyed(r: Route, key: Option<String>) -> LlmClient {
+    LlmClient { route: r, key: key.filter(|k| !k.is_empty()) }
+}
+
 fn api_error(status: u16, body: &str) -> LlmError {
     let parsed: Option<Value> = serde_json::from_str(body).ok();
     let err = parsed.as_ref().and_then(|v| v.get("error").cloned()).or(parsed.clone());

@@ -25,7 +25,7 @@ interface Row { tab: Tab; key: string; title: string; desc: string; badge?: stri
 type Props = {
   open: boolean; onClose: () => void; t: T; lang: Lang; onLang: (l: Lang) => void;
   opts: RunOpts; onOpts: (o: RunOpts) => void; speeds: Speed[]; chatCount: number; onClearAll: () => void;
-  mascot: boolean; onMascot: (on: boolean) => void;
+  mascot: boolean; onMascot: (on: boolean) => void; suggest: boolean; onSuggest: (on: boolean) => void;
   privacy: Privacy; onPrivacy: (patch: Partial<Privacy>) => void; locBlocked: boolean;
 };
 
@@ -36,7 +36,7 @@ export function SettingsModal(p: Props) {
   return createPortal(<AnimatePresence>{p.open && <Dialog {...p} />}</AnimatePresence>, document.body);
 }
 
-function Dialog({ onClose, t, lang, onLang, opts, onOpts, speeds, chatCount, onClearAll, mascot, onMascot, privacy, onPrivacy, locBlocked }: Props) {
+function Dialog({ onClose, t, lang, onLang, opts, onOpts, speeds, chatCount, onClearAll, mascot, onMascot, suggest, onSuggest, privacy, onPrivacy, locBlocked }: Props) {
   const m = t.m;
   const [tab, setTab] = useState<Tab>("general");
   const [q, setQ] = useState("");
@@ -80,6 +80,14 @@ function Dialog({ onClose, t, lang, onLang, opts, onOpts, speeds, chatCount, onC
       control: (
         <button type="button" role="switch" aria-checked={opts.research} aria-label={m.research} onClick={() => onOpts({ ...opts, research: !opts.research })} className="flex h-8 items-center">
           <Toggle on={opts.research} />
+        </button>
+      ),
+    },
+    {
+      tab: "model", key: "suggest", title: m.suggestTitle, desc: m.suggestHint,
+      control: (
+        <button type="button" role="switch" aria-checked={suggest} aria-label={m.suggestTitle} onClick={() => onSuggest(!suggest)} className="flex h-8 items-center">
+          <Toggle on={suggest} />
         </button>
       ),
     },

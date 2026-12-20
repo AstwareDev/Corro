@@ -440,6 +440,29 @@ async fn chat_stream(State(s): State<AppState>, req: Request) -> Response {
     res
 }
 
+async fn suggest(req: Request) -> Response {
+    let body = match read_json(req, SMALL_LIMIT).await {
+        Ok(b) => b,
+        Err(r) => return r,
+    };
+    let messages = clean_messages(body.get("messages").unwrap_or(&Value::Null));
+    if messages.last().is_none_or(|m| m.role != "assistant") {
+        return error_json(400, "send messages ending with an assistant answer");
+    }
+    let lang = body.get("lang").and_then(|v| v.as_str()).unwrap_or("en");
+    let started = std::time::Instant::now();
+    match crate::suggest::suggest(&messages, lang).await {
+        Ok(list) => {
+            crate::ops::info("suggest", format!("{} suggestion{} in {:.1} s", list.len(), if list.len() == 1 { "" } else { "s" }, started.elapsed().as_secs_f64()));
+            ok_json(&json!({"suggestions": list}))
+        }
+        Err(e) => {
+            crate::ops::warn("suggest", format!("suggestions failed: {}", utf16_slice(&e.message, 200)));
+            ok_json(&json!({"suggestions": []}))
+        }
+    }
+}
+
 async fn taxi_quote(State(s): State<AppState>, req: Request) -> Response {
     let body = match read_json(req, SMALL_LIMIT).await {
         Ok(b) => b,
@@ -519,6 +542,7 @@ pub fn app(state: AppState) -> Router {
         .route("/api/chat/stream", post(chat_stream))
         .route("/api/taxi/quote", post(taxi_quote))
         .route("/api/tts", post(tts))
+        .route("/api/suggest", post(suggest))
         .route("/api/chat", post(chat))
         .with_state(state)
         .merge(db_routes)
@@ -625,6 +649,14 @@ mod tests {
         }
         let (_, _, health) = send(&app, "GET", "/api/health", None).await;
         assert!(serde_json::from_str::<Value>(&health).unwrap()["voice"].is_boolean());
+    }
+
+    #[tokio::test]
+    async fn suggest_route_needs_a_finished_answer_to_work_from() {
+        let app = create_app(milk_db("2026-11-11T00:00:00Z", false), None, None);
+        for body in [json!({}), json!({"messages": []}), json!({"messages": [{"role": "user", "content": "milk?"}]})] {
+            assert_eq!(post(&app, "/api/suggest", body).await.0, StatusCode::BAD_REQUEST);
+        }
     }
 
     #[tokio::test]

@@ -45,6 +45,7 @@ pub fn limit_for(path: &str) -> (&'static str, usize) {
         "/api/chat/stream" => ("chat", 20),
         "/api/taxi/quote" => ("quote", 10),
         "/api/tts" => ("tts", 15),
+        "/api/suggest" => ("suggest", 30),
         _ => ("other", 300),
     }
 }
@@ -113,7 +114,7 @@ mod tests {
         for p in ["/api/db/summary", "/api/ops/state", "/api/ops/stream", "/api/ops/jobs/parma/run", "/api/tool/find_product", "/api/chat", "/api/plugins/yerevan-aqi/connect", "/api/plugins/yerevan-aqi/disconnect", "/api/plugins/yerevan-city/login", "/api/plugins/yerevan-city/login/confirm", "/api/plugins/yerevan-city/cart"] {
             assert!(blocked(p), "{p}");
         }
-        for p in ["/api/health", "/api/city/products", "/api/tools", "/api/chat/stream", "/api/plugins", "/api/plugins/yerevan-city/session", "/api/taxi/quote", "/api/tts", "/"] {
+        for p in ["/api/health", "/api/city/products", "/api/tools", "/api/chat/stream", "/api/plugins", "/api/plugins/yerevan-city/session", "/api/taxi/quote", "/api/tts", "/api/suggest", "/"] {
             assert!(!blocked(p), "{p}");
         }
     }

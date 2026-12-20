@@ -15,6 +15,14 @@ Every variable is optional. A feature without its key switches itself off, and t
 | `LLM_EFFORT` | `none` | Default reasoning effort when the request does not set one |
 | `GROQ_API_KEY`, `GROQ_MODEL` | none | Used when `LLM_PROVIDER=groq` |
 
+Prompt suggestions (the ghost text in the prompt bar) use their own model:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SUGGEST_BASE_URL` | unset | OpenAI-compatible base URL that serves the suggestion model. Unset: the chat model (Ultrafast route, thinking off) writes the suggestions |
+| `SUGGEST_API_KEY` | none | Bearer token for that endpoint |
+| `SUGGEST_MODEL` | `qwen4-35b-a3b` | Model id sent to it. The request also sends `chat_template_kwargs.enable_thinking=false` |
+
 The website's Standard speed uses the NIM gateway and Ultrafast uses the `custom` endpoint, so setting `LLM_BASE_URL` and `LLM_API_KEY` is what makes Ultrafast available.
 
 ## Web search

@@ -17,6 +17,7 @@ Body limits: 20 KB for every route, except `POST /api/chat/stream` (9 MB, to car
 | POST | `/api/tool/{name}` | local only | Run one tool directly, no model |
 | POST | `/api/taxi/quote` | yes (10 per 10 min) | Report a real taxi price to calibrate estimates |
 | POST | `/api/tts` | yes (15 per 10 min) | Read an answer aloud: `audio/mpeg` |
+| POST | `/api/suggest` | yes (30 per 10 min) | Follow-up prompt suggestions for the prompt bar |
 | GET | `/api/city/products?ids=1,2` | yes | Product cards from yerevan-city.am |
 | GET | `/api/plugins` | yes | Plugin status |
 | POST | `/api/plugins/{id}/connect`, `/disconnect` | local only | Start or stop a plugin |
@@ -112,6 +113,10 @@ Returns `{ok: true, low, likely, high, n, basis}` or 400 `{ok: false, error}`. S
 ## `POST /api/tts`
 
 `{"text": "...", "lang": "en"}` returns `audio/mpeg`. Markdown, links and code are stripped and the text is cut at about 2500 characters; `lang` (`hy`, `ru`, `en`) only chooses how the dram sign is spoken. 400 nothing to read, 503 no key, 502 provider error.
+
+## `POST /api/suggest`
+
+`{"messages": [{"role", "content"}, ...], "lang": "en"}` (the last message must be Corro's answer; only the last four turns are used) returns `{"suggestions": ["...", "..."]}`: up to three short messages the user might send next, written as the user in the user's language. Any model failure or timeout (25 s) returns an empty list with status 200, so the website simply shows nothing. 400 when the last message is not an assistant answer. Public requests are limited to 30 per 10 minutes. Logs record only the count and timing, never the conversation.
 
 ## Plugins
 

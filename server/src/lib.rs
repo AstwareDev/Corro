@@ -17,6 +17,7 @@ pub mod plugins;
 pub mod rates;
 pub mod scrapers;
 pub mod server;
+pub mod suggest;
 pub mod taxi;
 pub mod trip;
 pub mod tts;

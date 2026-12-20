@@ -28,8 +28,26 @@ function useElapsed(running: boolean) {
 
 export const MessageView = memo(MessageViewImpl);
 
-function MessageViewImpl({ m, t, lang, onRetry, onAnswer }: { m: ChatMessage; t: T; lang: Lang; onRetry?: () => void; onAnswer?: (text: string) => void }) {
+function CopyButton({ text, t }: { text: string; t: T }) {
   const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      title={copied ? t.copied : t.copy}
+      aria-label={t.copy}
+      onClick={() => {
+        void navigator.clipboard?.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+      className="flex size-7 items-center justify-center rounded-row text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink"
+    >
+      {copied ? <Check size={14} /> : <Copy size={14} />}
+    </button>
+  );
+}
+
+function MessageViewImpl({ m, t, lang, onRetry, onAnswer }: { m: ChatMessage; t: T; lang: Lang; onRetry?: () => void; onAnswer?: (text: string) => void }) {
   const voice = useVoiceAvailable();
   const phase = useSpeech(m.id);
   useEffect(() => () => stopSpeech(m.id), [m.id]);
@@ -43,7 +61,7 @@ function MessageViewImpl({ m, t, lang, onRetry, onAnswer }: { m: ChatMessage; t:
 
   if (m.role === "user") {
     return (
-      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE }} className="flex justify-end">
+      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE }} className="flex flex-col items-end">
         <div className="min-w-0 max-w-[75%] break-words rounded-2xl bg-ink px-4 py-2 text-body leading-normal text-surface">
           {m.images?.length ? (
             <div className="mb-2 flex flex-wrap justify-end gap-1.5">
@@ -54,6 +72,9 @@ function MessageViewImpl({ m, t, lang, onRetry, onAnswer }: { m: ChatMessage; t:
             </div>
           ) : null}
           <Markdown text={m.content} onInk />
+        </div>
+        <div className="mt-1 flex items-center">
+          <CopyButton text={m.content} t={t} />
         </div>
       </motion.div>
     );
@@ -143,19 +164,7 @@ function MessageViewImpl({ m, t, lang, onRetry, onAnswer }: { m: ChatMessage; t:
         ) : null}
         {!running && m.content ? (
           <div className="flex items-center gap-1 text-ink-muted">
-            <button
-              type="button"
-              title={copied ? t.copied : t.copy}
-              aria-label={t.copy}
-              onClick={() => {
-                void navigator.clipboard?.writeText(m.content);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
-              }}
-              className="flex size-7 items-center justify-center rounded-row transition-colors hover:bg-surface-raised hover:text-ink"
-            >
-              {copied ? <Check size={14} /> : <Copy size={14} />}
-            </button>
+            <CopyButton text={m.content} t={t} />
             {voice ? (
               <button
                 type="button"

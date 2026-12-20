@@ -55,6 +55,7 @@ fn services() -> Vec<Value> {
     vec![
         json!({"name": "Ultrafast model", "on": speeds.contains(&"ultrafast"), "detail": if speeds.contains(&"ultrafast") { "Kimi K3.1 Pro on Modal" } else { "Add LLM_BASE_URL and LLM_API_KEY" }}),
         json!({"name": "Standard model", "on": true, "detail": "Kimi K3.1 Pro on NVIDIA NIM"}),
+        json!({"name": "Prompt suggestions", "on": true, "detail": if crate::suggest::dedicated() { crate::suggest::model_name() } else { format!("{} (set SUGGEST_BASE_URL for {})", crate::suggest::model_name(), crate::suggest::DEFAULT_MODEL) }}),
         json!({"name": "Web search", "on": tavily > 0, "detail": if tavily > 0 { format!("Tavily, {tavily} key{}", if tavily == 1 { "" } else { "s" }) } else { "Add TAVILY_API_KEY".into() }}),
         json!({"name": "Live traffic", "on": set("MAPBOX_TOKEN"), "detail": if set("MAPBOX_TOKEN") { "Mapbox" } else { "Add MAPBOX_TOKEN" }}),
         json!({"name": "Read aloud", "on": crate::tts::configured(), "detail": if crate::tts::configured() { "ElevenLabs" } else { "Add ELEVENLABS_API_KEY" }}),

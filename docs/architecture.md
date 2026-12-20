@@ -101,6 +101,7 @@ All server code is in [server/src](../server/src). The crate is a library (`corr
 | [plugins/host.rs](../server/src/plugins/host.rs) | MCP plugin host: registry of allow-listed servers, start/stop, tool listing, call, result wrapping |
 | [plugins/city.rs](../server/src/plugins/city.rs) | Yerevan City account actions: sign-in, cart fill, product cards |
 | [tts.rs](../server/src/tts.rs) | Read-aloud through ElevenLabs with a SQLite clip cache |
+| [suggest.rs](../server/src/suggest.rs) | Follow-up prompt suggestions for the prompt bar |
 
 ### Static assets
 
