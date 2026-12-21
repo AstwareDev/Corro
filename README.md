@@ -15,7 +15,7 @@ It started during the TUMO Lab "How to make AI Agents", led by Raffi Hovagimian 
 
 <p align="center"><img src="docs/screenshots/home.png" alt="Corro home screen with the mascot sitting on the prompt bar" width="900"></p>
 
-▶ **Commercial (64 s):** [`docs/corro-commercial.mp4`](docs/corro-commercial.mp4)
+**Portfolio:** [Corro on astware.dev](https://astware.dev)
 
 ---
 
@@ -100,7 +100,7 @@ Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
 ```
 Web/        Next.js app: chat, widgets, mascot, plugins
 server/     Rust API: agent, tools, scrapers, scheduler, MCP plugins, control panel (server/public)
-docs/       documentation, diagrams, screenshots and the commercial
+docs/       documentation, diagrams and screenshots
 Branding/   social banners used by this README
 ```
 
