@@ -90,7 +90,8 @@ export function Sidebar({ t, chats, activeId, onSelect, onNew, onDelete, onSearc
 
   if (!hydrated) return <div className="w-12 shrink-0 min-[701px]:w-64" />;
 
-  const rail = collapsed || narrow;
+  const hidden = collapsed && !narrow;
+  const rail = narrow;
   const expanded = !rail || peek;
   const toggle = () => {
     setPeek(false);
@@ -116,11 +117,25 @@ export function Sidebar({ t, chats, activeId, onSelect, onNew, onDelete, onSearc
   };
 
   return (
-    <div {...peekHandlers} className={clsx("relative shrink-0 transition-[width] duration-[260ms] ease-[cubic-bezier(0.16,1,0.3,1)]", rail ? "w-12" : "w-64")}>
+    <div {...peekHandlers} className={clsx("relative shrink-0 transition-[width] duration-[260ms] ease-[cubic-bezier(0.16,1,0.3,1)]", hidden ? "w-0" : rail ? "w-12" : "w-64")}>
+      {hidden && (
+        <button
+          type="button"
+          onClick={toggle}
+          title={t.m.expand}
+          aria-label={t.m.expand}
+          className="fixed top-3 left-3 z-30 flex size-8 items-center justify-center rounded-row text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink"
+        >
+          <PanelLeftOpen size={16} />
+        </button>
+      )}
       <aside
+        inert={hidden}
+        aria-hidden={hidden || undefined}
         className={clsx(
-          "absolute inset-y-0 left-0 z-30 flex flex-col overflow-hidden border-r border-border bg-surface transition-[width,box-shadow] duration-[260ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
+          "absolute inset-y-0 left-0 z-30 flex flex-col overflow-hidden border-r border-border bg-surface transition-[width,box-shadow,transform] duration-[260ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
           expanded ? "w-64" : "w-12",
+          hidden && "-translate-x-full",
           rail && peek && "panel-shadow",
         )}
       >
@@ -133,11 +148,11 @@ export function Sidebar({ t, chats, activeId, onSelect, onNew, onDelete, onSearc
             <button
               type="button"
               onClick={toggle}
-              title={collapsed ? t.m.expand : t.m.collapse}
-              aria-label={collapsed ? t.m.expand : t.m.collapse}
+              title={t.m.collapse}
+              aria-label={t.m.collapse}
               className="flex size-7 shrink-0 items-center justify-center rounded-row text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink"
             >
-              {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+              <PanelLeftClose size={16} />
             </button>
           )}
         </div>
@@ -176,17 +191,6 @@ export function Sidebar({ t, chats, activeId, onSelect, onNew, onDelete, onSearc
         )}
 
         <div className={clsx("mt-auto border-t border-hairline p-2", !expanded && "flex flex-col items-center gap-1")}>
-          {collapsed && !peek && !narrow && (
-            <button
-              type="button"
-              onClick={toggle}
-              title={t.m.expand}
-              aria-label={t.m.expand}
-              className="flex size-8 items-center justify-center rounded-row text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink"
-            >
-              <PanelLeftOpen size={16} />
-            </button>
-          )}
           <RailButton icon={Settings} label={t.m.settings} expanded={expanded} active={settingsOpen} onClick={onSettings} />
         </div>
       </aside>
